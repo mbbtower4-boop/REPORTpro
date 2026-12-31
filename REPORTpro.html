@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#1d4ed8">
 <link rel="manifest" href='data:application/manifest+json,{"name":"REPORTpro","short_name":"REPORTpro","display":"standalone","background_color":"%23f1f5f9","theme_color":"%231d4ed8","dir":"rtl","lang":"he","start_url":"."}'>
 <title>REPORTpro · פיקוח עליון ובקרה הנדסית</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Rubik:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Rubik:wght@500;600;700;800&display=swap">
 <style>
   :root{
     --blue:#1d4ed8; --ink:#0f172a; --muted:#64748b;
@@ -280,6 +280,10 @@
     .rows.full .row-acts .mini-sel{display:block;flex:1;width:auto}
   }
   @media(prefers-reduced-motion:reduce){.fld-pics{transition:none}}
+  .block-note{position:fixed;inset:0;z-index:200;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:20px}
+  .block-note>div{background:#fff;border-radius:16px;padding:24px;max-width:380px;text-align:center;font-weight:600;line-height:1.6}
+  .block-note .btn-primary{margin-top:10px}
+  .update-note{position:fixed;bottom:84px;inset-inline:0;margin:0 auto;width:max-content;max-width:calc(100% - 24px);z-index:60;background:var(--ink);color:#fff;border-radius:12px;padding:9px 14px;display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600;box-shadow:0 6px 20px rgba(15,23,42,.3)}
   @keyframes lbspin{to{transform:rotate(360deg)}}
   @media print{
     html,body{height:auto!important}
@@ -335,8 +339,9 @@
    ============================================================ */
 
 /* ===== מספר גרסה — מתקדם בכל עדכון ===== */
-const APP_VERSION="1.37.0";
+const APP_VERSION="1.38.0";
 const CHANGELOG=[
+  {v:"1.38.0",d:"פתיחה מיידית גם בקליטה חלשה: האפליקציה עולה מהעותק השמור ומתעדכנת ברקע. התמונות נשמרות בנפרד ונטענות רק כשצריך (שדרוג חד-פעמי, אחרי גיבוי). כפתור 'חזרה' של הטלפון חוזר למסך הקודם במקום לצאת. אם השמירה במכשיר נכשלת — מוצגת התראה ברורה"},
   {v:"1.37.0",d:"מסך ראשי חדש: תיקיות פרויקטים גרפיות עם תמונות מתוך הדוחות, כפתור 'המשך עבודה' לדוח האחרון ורשימת דוחות אחרונים. בתוך תיקייה — חלוקה לפי חודשים ותצוגת תמונות או רשימה. אפשר לגרור דוח אל תיקייה (במחשב). 'דוח חדש' בתוך תיקייה ממשיך תמיד מדוח של אותה תיקייה"},
   {v:"1.36.1",d:"PDF: בלוק הסיום (סיכום, חתימה ושורת התחתית) קומפקטי יותר, ואם הוא חורג רק בכמה מילימטרים הוא נכנס לשוליים התחתונים — כך הסיכום נכנס בתחתית העמוד האחרון במקום לפתוח עמוד נוסף"},
   {v:"1.36.0",d:"ייצוא PDF חדש: כל עמוד מצויר בנפרד ברזולוציה גבוהה (~300 DPI) — חד יותר בהדפסה ועובד גם בדוחות ארוכים באייפון; הסיכום, החתימה ושורת התחתית נשארים תמיד יחד (החתימה לא 'נתקעת' לבד בעמוד האחרון), וללא שאריות קווי מסגרת בין עמודים. דוח חדש ממשיך מהדוח המסומן (או האחרון בתיקייה): פרטי הדוח, שמות האזורים והסיכום מולאו מראש. ניקוי קוד ותיקונים קטנים"},
@@ -504,48 +509,164 @@ function blankReport(){
 
 // ---------- IndexedDB ----------
 const memStore={reports:{},folders:{},templates:{}};
-const DB={ _db:null, broken:false, _opened:false,
+// ----- אחסון תמונות נפרד -----
+// בדוח השמור, כל תמונה היא הפניה קצרה ("photo:<מזהה>") והתמונה עצמה נמצאת במאגר photos.
+// כך הארכיון נטען בלי התמונות, והן נקראות רק כשפותחים דוח / מציגים שער / מגבים.
+// בעריכה, בהדפסה ובקובץ הגיבוי הדוח תמיד מלא (data URL) — שאר הקוד לא צריך להכיר את ההפניות.
+// מזהה תמונה מתחיל במזהה הדוח, ולכן תמונה שייכת לדוח אחד בלבד ומחיקת דוח לא יכולה לפגוע באחר.
+const isPhotoRef=s=>typeof s==="string"&&s.startsWith("photo:");
+const hasInlinePhotos=r=>r.zones.some(z=>z.defects.some(d=>defectImages(d).some(s=>s&&!isPhotoRef(s))));
+const photoRange=rid=>IDBKeyRange.bound(rid+"/",rid+"/\uffff");
+let splitPhotos=false; // true רק אחרי גיבוי ושדרוג (או כשאין דוחות במבנה הישן)
+let _ph={rid:null,ids:new Map()}; // הדוח הפתוח: תמונה → מזהה, כדי ששמירה חוזרת לא תכתוב שוב תמונות קיימות
+let _saveAlertAt=0;
+function storageFailed(e){
+  if(Date.now()-_saveAlertAt<60000)return;_saveAlertAt=Date.now();
+  setTimeout(()=>alert("⚠️ השמירה במכשיר נכשלה"+(e&&e.name==="QuotaExceededError"?" — אין מספיק מקום פנוי":"")+".\nהשינוי האחרון עדיין לא נשמר. אל תסגור את הדוח; פנה מקום במכשיר ונסה לשמור שוב."),0);
+}
+const DB={ _db:null, broken:false, _opened:false, _had:false,
   open(){return new Promise((res)=>{
     if(this._opened)return res(this._db);
     let settled=false;
-    const done=(db,broken)=>{if(settled)return;settled=true;this._opened=true;this._db=db;this.broken=!!broken;clearTimeout(to);res(db);};
-    const to=setTimeout(()=>done(null,true),2500); // אם האחסון לא נפתח תוך 2.5 שניות — עוברים לזיכרון
+    const done=(db,broken)=>{if(settled)return;settled=true;clearTimeout(to);hideBlockNote();
+      // המסד כבר עבד קודם: כשל בפתיחה מחדש הוא שגיאת שמירה, לא מעבר שקט למצב זיכרון
+      if(!db&&this._had){res(null);return;}
+      this._opened=true;this._db=db;this.broken=!!broken;if(db)this._had=true;res(db);};
+    let to=setTimeout(()=>done(null,true),2500); // אם האחסון לא נפתח תוך 2.5 שניות — עוברים לזיכרון
     try{
       if(typeof indexedDB==="undefined")return done(null,true);
-      const r=indexedDB.open("carmin_reports",2);
+      const r=indexedDB.open("carmin_reports",3);
       r.onupgradeneeded=e=>{const db=e.target.result;
-        if(!db.objectStoreNames.contains("reports"))db.createObjectStore("reports",{keyPath:"id"});
-        if(!db.objectStoreNames.contains("folders"))db.createObjectStore("folders",{keyPath:"id"});
-        if(!db.objectStoreNames.contains("templates"))db.createObjectStore("templates",{keyPath:"id"});
+        for(const s of ["reports","folders","templates","photos"])
+          if(!db.objectStoreNames.contains(s))db.createObjectStore(s,{keyPath:"id"});
       };
-      r.onsuccess=e=>done(e.target.result,false);
+      r.onsuccess=e=>{const db=e.target.result;
+        if(settled){db.close();return;}
+        // גרסה חדשה נפתחה בחלון אחר: שומרים, משחררים את המסד ומבקשים רענון
+        db.onversionchange=()=>{Promise.resolve(autosaveNow()).finally(()=>{db.close();showBlockNote("האפליקציה עודכנה בחלון אחר.","רענן",()=>location.reload());});};
+        db.onclose=()=>{if(this._db===db)this._opened=false;};
+        done(db,false);};
       r.onerror=()=>done(null,true);
-      r.onblocked=()=>done(null,true);
+      // חלון ישן עדיין פתוח: ממתינים לסגירתו (לא עוברים לזיכרון — זה היה מציג ארכיון ריק)
+      r.onblocked=()=>{clearTimeout(to);showBlockNote("האפליקציה פתוחה גם בחלון או בלשונית אחרת. סגור אותם כדי להמשיך.");};
     }catch(e){done(null,true);}
   });},
-  async all(store){const db=await this.open();
-    if(!db||this.broken)return Object.values(memStore[store]).map(x=>deepClone(x));
-    try{return await new Promise((res,rej)=>{const rq=db.transaction(store,"readonly").objectStore(store).getAll();rq.onsuccess=()=>res(rq.result||[]);rq.onerror=rej;});}
-    catch(e){this.broken=true;return Object.values(memStore[store]).map(x=>deepClone(x));}
+  // פעולה אטומית אחת; אם החיבור למסד נותק (קורה באייפון אחרי שהייה ברקע) — פותחים מחדש ומנסים פעם נוספת
+  async _tx(stores,mode,fn){
+    for(let attempt=0;;attempt++){
+      const db=await this.open();
+      try{
+        if(!db)throw new Error("storage unavailable");
+        return await new Promise((res,rej)=>{
+          const tx=db.transaction(stores,mode),out={v:undefined};
+          tx.oncomplete=()=>res(out.v);
+          tx.onabort=()=>rej(tx.error||new Error("aborted"));
+          try{fn(tx,out);}catch(e){try{tx.abort();}catch(_){}rej(e);}
+        });
+      }catch(e){
+        if(attempt||!db||!["InvalidStateError","UnknownError"].includes(e&&e.name)){if(mode==="readwrite")storageFailed(e);throw e;}
+        this._opened=false;
+      }
+    }
   },
-  // העותק בזיכרון (memStore) נשמר רק כשהמסד לא זמין — בעבר כל הנתונים (כולל כל התמונות) הוחזקו פעמיים בזיכרון.
-  // אם המסד נכשל באמצע העבודה, מעבירים אליו את כל מה שכבר נטען כדי שלא יאבד דבר במצב הזיכרון.
-  _fallback(){
-    if(this._seeded)return;this._seeded=true;
-    for(const [store,list] of [["reports",state.reports],["folders",state.folders],["templates",state.templates]])
-      for(const x of list||[])if(x&&x.id&&!memStore[store][x.id])memStore[store][x.id]=deepClone(x);
+  async all(store){await this.open();
+    if(this.broken)return Object.values(memStore[store]).map(x=>deepClone(x));
+    return this._tx([store],"readonly",(tx,out)=>{const rq=tx.objectStore(store).getAll();rq.onsuccess=()=>{out.v=rq.result||[];};});
   },
-  async put(store,obj){const db=await this.open();
-    if(!db||this.broken){this._fallback();memStore[store][obj.id]=deepClone(obj);return;}
-    try{return await new Promise((res,rej)=>{const tx=db.transaction(store,"readwrite");tx.objectStore(store).put(obj);tx.oncomplete=res;tx.onerror=rej;});}
-    catch(e){this.broken=true;this._fallback();memStore[store][obj.id]=deepClone(obj);}
+  // מחזיר את האובייקט כפי שנשמר (לדוח — הגרסה הקלה, עם הפניות במקום תמונות)
+  async put(store,obj){await this.open();
+    if(this.broken){memStore[store][obj.id]=deepClone(obj);return obj;}
+    if(store==="reports"&&splitPhotos){
+      if(_ph.rid!==obj.id)_ph={rid:obj.id,ids:new Map()};
+      const ids=_ph.ids;
+      return this._tx(["reports","photos"],"readwrite",(tx,out)=>this._writeSplit(tx,obj,ids,out));
+    }
+    await this._tx([store],"readwrite",tx=>{tx.objectStore(store).put(obj);});return obj;
   },
-  async del(store,id){const db=await this.open();
-    if(!db||this.broken){this._fallback();delete memStore[store][id];return;}
-    try{return await new Promise((res,rej)=>{const tx=db.transaction(store,"readwrite");tx.objectStore(store).delete(id);tx.oncomplete=res;tx.onerror=rej;});}
-    catch(e){this.broken=true;this._fallback();delete memStore[store][id];}
+  // דוח + התמונות שלו נכתבים יחד: או שהכול נשמר או ששום דבר לא משתנה
+  _writeSplit(tx,r,ids,out){
+    const slim=deepClone(r),data=new Map(),used=new Set(),photos=tx.objectStore("photos");
+    normalizeReports([slim]);
+    for(const z of slim.zones)for(const d of z.defects)d.images=d.images.map(s=>{
+      if(typeof s!=="string"||!s)return s;
+      if(isPhotoRef(s)){used.add(s.slice(6));return s;}
+      let id=ids.get(s);if(!id){id=r.id+"/"+uid();ids.set(s,id);}
+      used.add(id);data.set(id,s);return "photo:"+id;
+    });
+    const rq=photos.getAllKeys(photoRange(r.id));
+    rq.onsuccess=()=>{
+      const have=new Set(rq.result);
+      for(const [id,s] of data)if(!have.has(id))photos.put({id,data:s});
+      tx.objectStore("reports").put(slim);
+      for(const id of have)if(!used.has(id))photos.delete(id);
+      out.v=slim;
+    };
+  },
+  // דוח מלא, עם התמונות. track — לזכור את מזהי התמונות לשמירות הבאות (לדוח שנפתח לעריכה)
+  async report(id,track){await this.open();
+    if(this.broken)return memStore.reports[id]?deepClone(memStore.reports[id]):null;
+    const got=await this._tx(["reports","photos"],"readonly",(tx,out)=>{
+      out.v={r:null,photos:[]};
+      const a=tx.objectStore("reports").get(id),b=tx.objectStore("photos").getAll(photoRange(id));
+      a.onsuccess=()=>{out.v.r=a.result||null;};b.onsuccess=()=>{out.v.photos=b.result||[];};
+    });
+    if(!got.r)return null;
+    const byId=new Map(got.photos.map(p=>[p.id,p.data]));
+    normalizeReports([got.r]);
+    // תמונה שלא נמצאה נשארת כהפניה (לא נמחקת מהדוח)
+    for(const z of got.r.zones)for(const d of z.defects)d.images=d.images.map(s=>isPhotoRef(s)?(byId.get(s.slice(6))||s):s);
+    if(track)_ph={rid:id,ids:new Map(got.photos.map(p=>[p.data,p.id]))};
+    return got.r;
+  },
+  async photo(ref){return this._tx(["photos"],"readonly",(tx,out)=>{const q=tx.objectStore("photos").get(ref.slice(6));q.onsuccess=()=>{out.v=q.result?q.result.data:"";};});},
+  // העברת דוח קיים למבנה החדש — קוראים ממנו וכותבים אותו באותה פעולה אטומית
+  async splitReport(id){return this._tx(["reports","photos"],"readwrite",(tx,out)=>{
+    const q=tx.objectStore("reports").get(id);
+    q.onsuccess=()=>{if(q.result)this._writeSplit(tx,q.result,new Map(),out);};
+  });},
+  async del(store,id){await this.open();
+    if(this.broken){delete memStore[store][id];return;}
+    return this._tx(store==="reports"?["reports","photos"]:[store],"readwrite",tx=>{
+      tx.objectStore(store).delete(id);
+      if(store==="reports")tx.objectStore("photos").delete(photoRange(id));
+    });
   },
 };
+function showBlockNote(text,btn,fn){
+  hideBlockNote();
+  const el=document.createElement("div");el.id="blockNote";el.className="block-note transient";
+  el.innerHTML=`<div><p>${esc(text)}</p>${btn?`<button class="btn-primary">${esc(btn)}</button>`:""}</div>`;
+  if(btn)el.querySelector("button").onclick=fn;
+  document.body.appendChild(el);
+}
+function hideBlockNote(){const el=document.getElementById("blockNote");if(el)el.remove();}
+
+// ----- שדרוג חד-פעמי למבנה התמונות החדש: תמיד אחרי גיבוי, ודוח אחד בכל פעם -----
+let _splitting=false;
+function splitNoticeHTML(){
+  if(DB.broken||splitPhotos||!state.reports.some(hasInlinePhotos))return "";
+  return `<div class="notice notice-tip"><span>⚡ <b>שדרוג מהירות חד-פעמי:</b> הארכיון ייפתח בלי לטעון את כל התמונות. לפני השדרוג נשמר קובץ גיבוי.</span><button class="btn-ghost-sm" onclick="upgradePhotos()">${I.download} גיבוי ושדרוג</button></div>`;
+}
+async function upgradePhotos(){
+  if(_splitting)return;
+  const res=await exportData();
+  if(!res)return;
+  if(res==="downloaded"&&!confirm("האם קובץ הגיבוי ירד למכשיר?\nאישור — להתחיל בשדרוג. ביטול — להשאיר הכול כמו שהוא."))return;
+  splitPhotos=true;lsSet("rp_photosSplit","1");
+  if(await convertPhotos())alert("השדרוג הושלם. הדוחות והתמונות נשמרו במבנה החדש.");
+}
+async function convertPhotos(){
+  if(_splitting)return false;_splitting=true;
+  try{
+    for(const r of state.reports.filter(hasInlinePhotos)){
+      const slim=await DB.splitReport(r.id);
+      const i=state.reports.indexOf(r); // אם הדוח נשמר בינתיים — הגרסה החדשה כבר במקום
+      if(slim&&i>=0)state.reports[i]=slim;
+    }
+    return true;
+  }catch(e){return false;} // הדוח שנכשל נשאר שלם במבנה הישן; ננסה שוב בפתיחה הבאה
+  finally{_splitting=false;if(state.view==="home")render();}
+}
 
 function drawToJpeg(src,w,h,maxDim,quality){
   if(w>h&&w>maxDim){h=Math.round(h*maxDim/w);w=maxDim;}
@@ -596,20 +717,33 @@ function normalizeReports(list){
 async function init(){
   state.viewMode=lsGet("rp_viewMode")==="list"?"list":"grid";
   try{
-    state.reports=await DB.all("reports");
-    state.folders=await DB.all("folders");
-    state.templates=await DB.all("templates");
+    await DB.open();
+    [state.reports,state.folders,state.templates]=await Promise.all([DB.all("reports"),DB.all("folders"),DB.all("templates")]);
   }catch(e){ DB.broken=true; }
   if(state.templates.length===0){const d=defaultTemplate();await DB.put("templates",d);state.templates=[d];}
   normalizeReports(state.reports);
   state.reports.sort((a,b)=>b.updatedAt-a.updatedAt);
+  const old=state.reports.some(hasInlinePhotos);
+  splitPhotos=!DB.broken&&(!old||lsGet("rp_photosSplit")==="1");
+  if(splitPhotos&&!old)lsSet("rp_photosSplit","1");
   render();
   if(DB.broken)showNoStoreBanner();
+  else if(splitPhotos&&old)convertPhotos(); // השלמת שדרוג שנקטע (הגיבוי כבר נעשה)
   // בקשה מהדפדפן לשמור את הנתונים לצמיתות (מונע מחיקה אוטומטית כשהמכשיר צריך מקום / אחרי תקופה בלי שימוש)
   try{if(navigator.storage&&navigator.storage.persist&&!(await navigator.storage.persisted()))await navigator.storage.persist();}catch(e){}
   // מצב לא מקוון: רישום Service Worker (רק כשהאפליקציה מוגשת מאתר — לא מקובץ מקומי)
   if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
+// האפליקציה נפתחת מיד מהעותק השמור; כשנמצאה ברשת גרסה חדשה מציעים לעבור אליה
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{
+  const v=e.data&&e.data.type==="app-version"&&e.data.version;
+  if(!v||v===APP_VERSION||document.getElementById("updateNote"))return;
+  const b=document.createElement("div");b.id="updateNote";b.className="update-note transient no-print";
+  b.innerHTML='<span>גרסה '+esc(v)+' מוכנה</span><button class="btn-ghost-sm">עדכן</button><button class="notice-x" aria-label="סגור">✕</button>';
+  const [up,x]=b.querySelectorAll("button");
+  up.onclick=async()=>{await autosaveNow();location.reload();};x.onclick=()=>b.remove();
+  document.body.appendChild(b);
+});
 let noStoreBannerShown=false;
 function showNoStoreBanner(){
   if(noStoreBannerShown)return; noStoreBannerShown=true;
@@ -619,10 +753,50 @@ function showNoStoreBanner(){
   b.querySelector("button").onclick=()=>b.remove();
   document.body.appendChild(b);
 }
-function go(view){ if(state.view==="edit"&&view!=="edit"&&state.current){autosaveNow();} if(view==="home"||view==="templates"){releaseThumbs();newReportBase=null;} state.view=view;render();window.scrollTo(0,0);}
+function go(view){ _openTok++; if(state.view==="edit"&&view!=="edit"&&state.current){autosaveNow();} if(view==="home"||view==="templates"){releaseThumbs();newReportBase=null;} state.view=view;render();window.scrollTo(0,0);}
 function flash(){const f=document.getElementById("flash");f.classList.add("show");setTimeout(()=>f.classList.remove("show"),1600);}
 function tplOf(id){return state.templates.find(t=>t.id===id)||getDefaultTemplate();}
 function folderOf(id){return state.folders.find(f=>f.id===id);}
+
+// ---------- כפתור "חזרה" של הטלפון / הדפדפן ----------
+// לכל מסך יש "עומק"; history מחזיק רשומה אחת לכל רמה. חזרה סוגרת רמה אחת, וביציאה מהלוח הראשי האפליקציה נסגרת כרגיל.
+let _navBusy=null;
+function navDepth(){
+  let n=state.activeFolderId?1:0;
+  if(state.view==="edit"||state.view==="templates")n+=1;
+  else if(state.view==="templateEdit")n+=2;
+  else if(state.view==="print")n+=state.printFrom==="edit"?2:1;
+  return n+(lbState?1:0);
+}
+const navPos=()=>{try{return (history.state&&history.state.rp)||0;}catch(e){return 0;}};
+function syncNav(){
+  if(_navBusy)return;
+  try{
+    const want=navDepth();let have=navPos();
+    while(have<want)history.pushState({rp:++have},"");
+    if(have>want){_navBusy=setTimeout(()=>{_navBusy=null;},1500);history.go(want-have);}
+  }catch(e){}
+}
+// צעד אחד אחורה בתוך האפליקציה; false = נשארים כאן
+function navBack(){
+  if(document.getElementById("busyOverlay"))return false; // באמצע הפקת PDF
+  if(lbState){closeLightbox();return true;}
+  if(state.view==="templateEdit"){
+    if(JSON.stringify(state.currentTpl)!==state.tplSnap&&!confirm("לצאת בלי לשמור את השינויים בתבנית?"))return false;
+    go("templates");return true;
+  }
+  if(state.view==="print"){go(state.printFrom==="edit"?"edit":"home");return true;}
+  if(state.view!=="home"){go("home");return true;}
+  if(state.activeFolderId){selFolder(null);return true;}
+  return false;
+}
+window.addEventListener("popstate",()=>{
+  if(_navBusy){clearTimeout(_navBusy);_navBusy=null;syncNav();return;}
+  const target=navPos();
+  _navBusy=true; // לא לסנכרן באמצע הצעדים
+  try{while(navDepth()>target&&navBack());}finally{_navBusy=null;}
+  syncNav();
+});
 
 // ---------- RENDER ROUTER ----------
 function render(){
@@ -634,6 +808,7 @@ function render(){
   else if(state.view==="templates"){app.innerHTML=templatesHTML();}
   else if(state.view==="templateEdit"){app.innerHTML=templateEditHTML();bindTemplateEdit();}
   updateSaveStatus();
+  syncNav();
 }
 
 // ============================================================
@@ -669,6 +844,7 @@ function homeHTML(){
     <button class="btn-ghost-sm" onclick="recolorFolder('${f.id}')">${I.palette} צבע</button>
     <button class="btn-ghost-sm" style="color:#dc2626" onclick="delFolder('${f.id}')">${I.trash} מחק תיקייה</button>
   </div>`:""}
+  ${splitNoticeHTML()}
   ${backupStatusHTML()}
   ${n?`<div class="search-row" style="margin-bottom:12px"><input class="search-input" id="archiveSearch" type="search" aria-label="חיפוש דוחות" placeholder="חיפוש לפי כותרת, מיקום, מספר תוכנית…" value="${esc(state.search||"")}" oninput="onArchiveSearch(this.value)"></div>`:""}
   <div id="homeBody">${homeBodyHTML()}</div>
@@ -767,9 +943,10 @@ function reportPhoto(r,n){let i=n||0;for(const z of r.zones)for(const d of z.def
 function coverHTML(r,n){
   const src=reportPhoto(r,n);
   if(!src)return `<span class="cover cover-none">${I.file}</span>`;
-  const u=_covers.get(imgFP(src));
+  const u=_covers.get(coverKey(src));
   return u?`<img class="cover" alt="" src="${esc(u)}">`:`<img class="cover" alt="" data-cover="${r.id}" data-n="${n||0}">`;
 }
+const coverKey=s=>isPhotoRef(s)?s:imgFP(s);
 let _coverObs=null,_coverQ=[],_coverBusy=false;
 function observeCovers(){
   if(_coverObs)_coverObs.disconnect();
@@ -782,17 +959,19 @@ async function pumpCovers(){
   while(_coverQ.length){
     const el=_coverQ.shift();if(!el.isConnected)continue;
     const r=state.reports.find(x=>x.id===el.dataset.cover),src=r&&reportPhoto(r,+el.dataset.n);if(!src)continue;
-    const fp=imgFP(src);let u=_covers.get(fp);
+    const fp=coverKey(src);let u=_covers.get(fp);
     if(!u){
+      let data=src;
       try{
-        const bmp=await createImageBitmap(await (await fetch(src)).blob());
+        if(isPhotoRef(src))data=await DB.photo(src);
+        const bmp=await createImageBitmap(await (await fetch(data)).blob());
         const k=Math.min(1,360/Math.min(bmp.width,bmp.height)),c=document.createElement("canvas");
         c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);bmp.close();
         u=URL.createObjectURL(await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(),"image/jpeg",.75)));
         _covers.set(fp,u);
-      }catch(e){u=src;}
+      }catch(e){u=data;}
     }
-    el.src=u;
+    if(u&&!isPhotoRef(u))el.src=u;
   }
   _coverBusy=false;
 }
@@ -926,9 +1105,25 @@ function newReport(){
   state.current=r;markClean(true);state.selectedReportId=r.id;go("edit");
 }
 function dismissBaseNote(){newReportBase=null;const n=document.getElementById("baseNote");if(n)n.remove();}
-function editReport(id){newReportBase=null;state.current=deepClone(state.reports.find(r=>r.id===id));markClean();state.selectedReportId=id;go("edit");}
-function printReport(id){state.current=deepClone(state.reports.find(r=>r.id===id));markClean();state.selectedReportId=id;go("print");}
-async function dupReport(id){const c=deepClone(state.reports.find(r=>r.id===id));c.id=uid();c.createdAt=c.updatedAt=Date.now();c.title+=" (עותק)";await DB.put("reports",c);state.reports.unshift(c);render();}
+let _openTok=0;
+async function openReport(id,view){
+  const tok=++_openTok;
+  await _saving; // שמירה שעדיין רצה — כדי לא לפתוח גרסה קודמת
+  let r=null;
+  try{r=await DB.report(id,true);}catch(e){alert("לא ניתן היה לקרוא את הדוח מהאחסון. נסה שוב.");return;}
+  if(tok!==_openTok)return; // בינתיים עברו למסך אחר
+  if(!r){alert("הדוח לא נמצא. ייתכן שנמחק בחלון אחר.");return;}
+  newReportBase=null;state.current=r;markClean();state.selectedReportId=id;
+  if(view==="print")state.printFrom="home";
+  go(view);
+}
+function editReport(id){return openReport(id,"edit");}
+function printReport(id){return openReport(id,"print");}
+async function dupReport(id){
+  const c=await DB.report(id);if(!c)return;
+  c.id=uid();c.createdAt=c.updatedAt=Date.now();c.title=(c.title||"")+" (עותק)";
+  state.reports.unshift(await DB.put("reports",c));render();
+}
 async function delReport(id){if(!confirm("למחוק את הדוח?"))return;await DB.del("reports",id);state.reports=state.reports.filter(r=>r.id!==id);render();}
 
 async function persist(){
@@ -956,6 +1151,7 @@ function updateSaveStatus(mode){
   if(!el)return;
   if(state.view!=="edit"||!state.current){el.classList.remove("show");return;}
   el.classList.add("show");
+  if(mode==="failed"){el.classList.add("pending");el.textContent="⚠️ לא נשמר";return;}
   if(mode==="pending"){el.classList.add("pending");el.textContent="● שומר…";return;}
   if(!mode&&el.classList.contains("pending"))return; // אל תדרוס את מצב "שומר…"
   el.classList.remove("pending");el.textContent="✓ "+(lastSaveAt?relTime(lastSaveAt):"טרם נשמר");
@@ -977,19 +1173,27 @@ function markClean(isNew){
   savedSnap=state.current?snapOf(state.current):null;
   lastSaveAt=(state.current&&!isNew)?(state.current.updatedAt||null):null; // חיווי: מתי הדוח נשמר בפועל
 }
-async function autosaveNow(){
-  if(state.view!=="edit"||!state.current)return;
+let _saving=Promise.resolve();
+// הבדיקה וההעתקה מתבצעות מיד (גם כשהמסך מתחלף או נסגר); הכתיבה ממשיכה ברקע, ומי שצריך ממתין ל-_saving
+function autosaveNow(){
+  if(state.view!=="edit"||!state.current)return _saving;
   clearTimeout(autosaveTimer);
-  try{
-    if(snapOf(state.current)===savedSnap){updateSaveStatus("saved");return;} // אין שינוי — לא שומרים
-    state.current.updatedAt=Date.now();
-    const obj=deepClone(state.current);
-    await DB.put("reports",obj);
-    savedSnap=snapOf(obj);
-    const others=state.reports.filter(r=>r.id!==obj.id);
-    state.reports=[obj,...others].sort((a,b)=>b.updatedAt-a.updatedAt);
-    lastSaveAt=Date.now();updateSaveStatus("saved");flash();
-  }catch(e){}
+  const snap=snapOf(state.current);
+  if(snap===savedSnap)return _saving=_saving.then(()=>{if(savedSnap===snap)updateSaveStatus("saved");}); // אין שינוי — לא שומרים
+  const cur=state.current;
+  cur.updatedAt=Date.now();
+  const obj=deepClone(cur),mySnap=snapOf(obj);
+  savedSnap=mySnap;
+  const write=DB.put("reports",obj).then(stored=>{
+    state.reports=[stored,...state.reports.filter(r=>r.id!==obj.id)].sort((a,b)=>b.updatedAt-a.updatedAt);
+    if(state.current===cur){lastSaveAt=Date.now();updateSaveStatus("saved");}
+    flash();
+    if(state.view==="home")render(); // חזרנו לארכיון לפני שהשמירה הסתיימה
+  },()=>{
+    if(savedSnap===mySnap)savedSnap=null; // ייחשב כלא שמור, וינסה שוב
+    if(state.current===cur)updateSaveStatus("failed");
+  });
+  return _saving=Promise.all([_saving,write]).then(()=>{});
 }
 // שמירה בעת הפרעה: מעבר לרקע / סגירה / חזרה אחורה
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden")autosaveNow(); });
@@ -1421,7 +1625,7 @@ function lastDefectTarget(){
 }
 
 async function saveReport(){await persist();}
-async function saveAndPrint(){await persist();go("print");}
+async function saveAndPrint(){await persist();state.printFrom="edit";go("print");}
 
 // ============================================================
 //  TEMPLATES — ניהול תבניות גרפיות
@@ -1455,12 +1659,12 @@ function templatesHTML(){
   <div class="toolbar"><button class="btn-ghost-sm" onclick="go('home')">${I.arrow} חזרה לארכיון</button></div>
   <div class="grid">${cards}</div>`;
 }
-function newTemplate(){state.currentTpl=blankTemplate();go("templateEdit");}
+function newTemplate(){state.currentTpl=blankTemplate();state.tplSnap=JSON.stringify(state.currentTpl);go("templateEdit");}
 async function setDefaultTemplate(id){
   for(const t of state.templates){const was=t.isDefault;t.isDefault=(t.id===id);if(was!==t.isDefault)await DB.put("templates",t);}
   render();
 }
-function editTemplate(id){state.currentTpl=deepClone(state.templates.find(t=>t.id===id));go("templateEdit");}
+function editTemplate(id){state.currentTpl=deepClone(state.templates.find(t=>t.id===id));state.tplSnap=JSON.stringify(state.currentTpl);go("templateEdit");}
 async function dupTemplate(id){const c=deepClone(state.templates.find(t=>t.id===id));c.id=uid();c.name+=" (עותק)";await DB.put("templates",c);state.templates.push(c);render();}
 async function delTemplate(id){
   if(!confirm("למחוק את התבנית? דוחות שמשתמשים בה יעברו לתבנית ברירת המחדל."))return;
@@ -1744,33 +1948,50 @@ async function ensureDirPerm(handle){
   return false;
 }
 function backupFileName(){return "carmin-backup-"+new Date().toISOString().slice(0,10)+".json";}
-function downloadBackup(json){
-  const blob=new Blob([json],{type:"application/json"});
+// קובץ הגיבוי תמיד מלא, עם כל התמונות, במבנה שלא השתנה — גיבויים ישנים וחדשים תואמים.
+// נבנה דוח-אחר-דוח כדי לא להחזיק את כל התמונות בזיכרון בבת אחת.
+async function buildBackup(){
+  await _saving;
+  const parts=['{"reports":['];let missing=0,first=true;
+  for(const r of state.reports){
+    const full=await DB.report(r.id)||r;
+    for(const z of full.zones)for(const d of z.defects)missing+=defectImages(d).filter(isPhotoRef).length;
+    parts.push(new Blob([(first?"":",\n")+JSON.stringify(full)]));first=false;
+  }
+  parts.push('],\n"folders":'+JSON.stringify(state.folders)+',\n"templates":'+JSON.stringify(state.templates)+"}");
+  if(missing)alert("שים לב: "+missing+" תמונות לא נמצאו באחסון ולא נכללו בגיבוי.");
+  return new Blob(parts,{type:"application/json"});
+}
+function downloadBackup(blob){
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=backupFileName();a.click();URL.revokeObjectURL(a.href);
 }
-async function writeBackupToDir(dir,json){
+async function writeBackupToDir(dir,blob){
   const fh=await dir.getFileHandle(backupFileName(),{create:true});
-  const w=await fh.createWritable();await w.write(new Blob([json],{type:"application/json"}));await w.close();
+  const w=await fh.createWritable();await w.write(blob);await w.close();
 }
+// מחזיר "saved" (נכתב לתיקייה) / "downloaded" (ירד כקובץ) / false (לא בוצע)
 async function exportData(){
-  const data={reports:state.reports,folders:state.folders,templates:state.templates};
-  const json=JSON.stringify(data,null,2);
+  let blob=null;
+  const failed=()=>{alert("הגיבוי נכשל: לא ניתן היה לקרוא את כל הדוחות. נסה שוב.");return false;};
   if(window.showDirectoryPicker){
     let dir=await getSavedBackupDir();
     // הגדרה בפעם הראשונה: בקש מהמשתמש לבחור את תיקיית הפרויקט לשמירת הגיבויים
     if(!dir){
       try{dir=await window.showDirectoryPicker({id:"carmin-backup",mode:"readwrite"});}
-      catch(e){ if(e&&e.name==="AbortError")return; dir=null; } // ביטול = לא לגבות בכלל
+      catch(e){ if(e&&e.name==="AbortError")return false; dir=null; } // ביטול = לא לגבות בכלל
       if(dir){ if(await ensureDirPerm(dir))await saveBackupDir(dir); else dir=null; }
     }
     if(dir&&await ensureDirPerm(dir)){
-      try{await writeBackupToDir(dir,json);flash();markBackedUp();return;}
+      try{blob=await buildBackup();}catch(e){return failed();}
+      try{await writeBackupToDir(dir,blob);flash();markBackedUp();return "saved";}
       catch(e){/* התיקייה אינה זמינה יותר — נפילה חיננית להורדה */}
     }
   }
   // דפדפן ללא תמיכה (מובייל/ספארי/פיירפוקס) — הורדה רגילה לתיקיית ההורדות
-  downloadBackup(json);
+  if(!blob)try{blob=await buildBackup();}catch(e){return failed();}
+  downloadBackup(blob);
   markBackedUp();
+  return "downloaded";
 }
 // הגדרה/שינוי של תיקיית הגיבוי הקבועה
 async function chooseBackupFolder(){
@@ -1793,13 +2014,14 @@ function buildAppFile(){
   // יצירת עותק נקי של האפליקציה (ללא נתונים — הנתונים נשמרים בנפרד בכל מכשיר)
   const html=document.documentElement.cloneNode(true);
   const app=html.querySelector('#app');if(app)app.innerHTML='';
+  html.querySelectorAll('.transient').forEach(x=>x.remove());
   return "<!DOCTYPE html>\n"+html.outerHTML;
 }
 async function shareFile(blob,filename,title,text){
   const file=new File([blob],filename,{type:blob.type});
   // מחזיר: "shared" (נשלח) / "cancelled" (המשתמש ביטל) / "downloaded" (אין שיתוף — ירד כקובץ)
   if(navigator.canShare&&navigator.canShare({files:[file]})){
-    try{await navigator.share({files:[file],title,text});return "shared";}catch(e){return "cancelled";}
+    try{await navigator.share({files:[file],title,text});return "shared";}catch(e){if(e&&e.name==="AbortError")return "cancelled";} // שגיאה אחרת — ממשיכים להורדה
   }
   // נפילה חיננית: הורדה (למחשב/דפדפן ללא שיתוף)
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;a.click();URL.revokeObjectURL(a.href);
@@ -1855,8 +2077,7 @@ async function saveReportFile(){
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fname;a.click();URL.revokeObjectURL(a.href);
 }
 async function shareBackup(){
-  const data={reports:state.reports,folders:state.folders,templates:state.templates};
-  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  let blob;try{blob=await buildBackup();}catch(e){alert("הגיבוי נכשל: לא ניתן היה לקרוא את כל הדוחות. נסה שוב.");return;}
   const res=await shareFile(blob,"carmin-backup-"+new Date().toISOString().slice(0,10)+".json","גיבוי דוחות פיקוח","קובץ גיבוי — שחזרו אותו דרך כפתור 'שחזור' באפליקציה.");
   if(res!=="cancelled")markBackedUp();
   if(res==="downloaded")alert("הגיבוי הורד כקובץ. ניתן לשחזר אותו בכל מכשיר דרך כפתור 'שחזור'.");
@@ -1915,9 +2136,9 @@ function openLightbox(srcs,idx){
   srcs=(srcs||[]).filter(Boolean);
   if(!srcs.length)return;
   lbState={srcs,idx:Math.max(0,Math.min(idx||0,srcs.length-1))};
-  renderLightbox();
+  renderLightbox();syncNav();
 }
-function closeLightbox(){lbState=null;const el=document.getElementById("lightbox");if(el)el.remove();}
+function closeLightbox(){lbState=null;syncNav();const el=document.getElementById("lightbox");if(el)el.remove();}
 function lbNav(delta){if(!lbState)return;const n=lbState.srcs.length;lbState.idx=(lbState.idx+delta+n)%n;renderLightbox();}
 function renderLightbox(){
   let el=document.getElementById("lightbox");

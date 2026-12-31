@@ -4,7 +4,7 @@ Single-file web app for authoring **engineering supervision / inspection reports
 
 **Live:** https://mbbtower4-boop.github.io/REPORTpro/ · **Repo:** https://github.com/mbbtower4-boop/REPORTpro
 
-> This README is the project reference for future development. It reflects **v1.37.0**.
+> This README is the project reference for future development. It reflects **v1.38.0**.
 
 ---
 
@@ -47,9 +47,11 @@ Classic vanilla-JS SPA driven by a single global `state` object and a `render()`
   Report → zones[] (אזורים) → defects[] (ליקויים) → { images[], description, severity, category }
   ```
   Plus **folders** (projects) and **templates** (branding: logo, colors, client details, engineer/signature defaults, sizes).
-- **Persistence:** `DB` wraps IndexedDB stores `reports` / `folders` / `templates`. The in-memory `memStore` is used **only** when IndexedDB is unavailable (e.g. `file://`, or a failure mid-session — then it is seeded from the already-loaded state). `normalizeReports()` runs on load/import to guard against malformed data and migrate old records. At startup the app requests `navigator.storage.persist()`.
+- **Persistence:** `DB` wraps IndexedDB `carmin_reports` v3: `reports` / `folders` / `templates` / `photos`. Every access goes through `DB._tx` (one atomic transaction; reopens a dropped connection once). A failed write rejects, alerts the user and leaves the report marked unsaved. The in-memory `memStore` is used only when IndexedDB could not be opened at startup (e.g. `file://`).
+- **Photo store:** a stored report holds references (`"photo:<reportId>/<uid>"`) and the data URLs live in `photos`. `state.reports` is therefore photo-less; use `await DB.report(id)` for a full report (edit, print, duplicate, backup all do). `DB.put("reports", r)` accepts full or slim reports, writes only new photos and deletes the ones no longer referenced, in the same transaction. Backup files are always full and their format is unchanged. Archives from before v1.38 stay inline until the user runs "גיבוי ושדרוג" (`upgradePhotos` → `convertPhotos`; flag `rp_photosSplit`).
+- **Back button:** `navDepth()` gives each screen a depth, `syncNav()` (called by `render`) keeps one `history` entry per level, `navBack()` closes one level. A new screen or overlay needs a line in `navDepth` and `navBack`.
 - **Copies:** use `deepClone()` (copies structure, shares the photo strings) — never `JSON.parse(JSON.stringify())`, which re-copies every photo.
-- **Offline:** `sw.js` service worker — network-first for app files, cache-first (precached) for fonts and the PDF libraries, so the app opens and exports PDFs with no connection. Bump its `CACHE` name only when `sw.js` itself changes.
+- **Offline:** `sw.js` — app files are served from the saved copy at once and refreshed in the background (only complete pages are saved); when the fetched `APP_VERSION` differs, the page offers "עדכן". So always bump `APP_VERSION` on release. Fonts and PDF libraries are cache-first. Do not bump `CACHE` for normal releases (it discards the saved libraries).
 - **Autosave:** `scheduleAutosave()` (debounced ~1.2 s) and `autosaveNow()` (immediate) run while editing and on `visibilitychange` / `pagehide` / `beforeunload` / leaving the editor — but **write only if the content changed**: `snapOf()` snapshots the report (photos as cheap fingerprints, `imgFP`) and is compared with `savedSnap` (`markClean()` sets it when a report is opened). This keeps `updatedAt` honest, which backup-restore relies on (newer copy wins). `updateSaveStatus()` drives the on-screen indicator.
 - **Editor rendering:** thumbnails use cached `blob:` URLs (`thumbURL`, released on leaving the editor); the print view keeps self-contained `data:` URLs. Single-defect actions call `rerenderDefect()` (keeps focus/caret) instead of a full `render()`.
 - **Images:** captured via camera / gallery / paste / drag, processed by `compressImage()` → JPEG data URLs stored in `defect.images[]`. `compressImage` decodes with `createImageBitmap({imageOrientation:"from-image"})` (fixes rotated iPhone photos) and falls back to `FileReader` + `<img>`; HEIC decode failures show a clear message.
@@ -73,7 +75,7 @@ Classic vanilla-JS SPA driven by a single global `state` object and a `render()`
 
 ---
 
-## Features (v1.37.0)
+## Features (v1.38.0)
 
 - Reports with zones and defects; **multiple photos per defect** (add via camera/gallery/paste/drag; multi-file pick; per-photo remove & reorder)
 - Severity (high/medium/low) and category tags per defect
@@ -117,7 +119,6 @@ Classic vanilla-JS SPA driven by a single global `state` object and a `render()`
 
 - Drag to reorder photos **within** a defect (currently up/down only)
 - SRI on the CDN scripts (or vendor them)
-- Store photos in a separate IndexedDB store so the archive doesn't load every photo into memory
 - Optional cloud sync / multi-device (currently local-only by design)
 
 ---
