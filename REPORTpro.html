@@ -57,13 +57,6 @@
   .search-input:focus{border-color:var(--blue)}
   .search-sort{padding:10px 12px;border:1.5px solid var(--line);border-radius:9px;font-size:14px;background:#fff;color:var(--ink);cursor:pointer}
 
-  /* folder chips */
-  .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:18px;-webkit-overflow-scrolling:touch}
-  .chip{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;background:#fff;border:1.5px solid var(--line);border-radius:22px;padding:8px 14px;font-size:13.5px;font-weight:700;color:#334155;flex-shrink:0}
-  .chip.active{background:var(--ink);color:#fff;border-color:var(--ink)}
-  .chip .dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
-  .chip .cnt{font-size:11px;opacity:.7}
-  .chip-add{border-style:dashed;color:var(--blue);border-color:#bfdbfe}
 
   .empty{text-align:center;padding:60px 20px;background:#fff;border-radius:14px;border:1px dashed #cbd5e1}
   .empty p{margin:12px 0 0;color:var(--muted);font-weight:600}
@@ -213,6 +206,80 @@
   .lb-nav{position:fixed;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.15);color:#fff;border:none;font-size:30px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}
   .lb-prev{left:16px}.lb-next{right:16px}
   .lb-count{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);color:#fff;font-size:14px;font-weight:700;background:rgba(0,0,0,.5);padding:6px 14px;border-radius:20px}
+
+  /* ===== מסך ראשי: תיקיות פרויקטים, המשך עבודה, רשימות ===== */
+  .crumb{display:inline-flex;align-items:center;gap:6px;background:none;border:none;padding:6px 0;margin-bottom:6px;color:var(--blue);font-size:14px;font-weight:700}
+  .home-sec{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:26px 0 12px}
+  .home-sec h2{font-family:var(--font-head);font-size:18px;font-weight:700;margin:0}
+  .link-more{background:none;border:none;color:var(--blue);font-weight:700;font-size:13.5px;padding:6px 0}
+  .cover{display:block;width:100%;height:100%;object-fit:cover;background:#e2e8f0}
+  .cover-none{display:flex;align-items:center;justify-content:center;color:#94a3b8;background:#e8edf4}
+
+  .resume{display:flex;width:100%;padding:0;text-align:right;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05);color:var(--ink)}
+  .resume:hover{box-shadow:0 4px 16px rgba(15,23,42,.12)}
+  .resume-pic{width:200px;height:138px;flex-shrink:0}
+  .resume-txt{flex:1;min-width:0;padding:16px 18px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+  .resume-lbl{font-size:12.5px;font-weight:700;color:var(--blue)}
+  .resume-title{font-family:var(--font-head);font-weight:700;font-size:18px;line-height:1.35;overflow-wrap:anywhere}
+  .resume-meta{font-size:13px;color:var(--muted)}
+
+  .folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:18px 16px}
+  .fld{--c:#64748b;--front:var(--c);position:relative;height:172px;background:none;border:none;padding:0;text-align:right;color:#fff;isolation:isolate}
+  @supports(color:color-mix(in srgb,red,blue)){.fld{--front:color-mix(in srgb,var(--c) 80%,#0f172a)}}
+  /* גב התיקייה + לשונית */
+  .fld::before{content:"";position:absolute;inset:12px 0 0;border-radius:12px 0 14px 14px;background:var(--c);opacity:.55;z-index:-3}
+  .fld::after{content:"";position:absolute;top:0;right:0;width:42%;height:12px;border-radius:9px 9px 0 0;background:var(--c);opacity:.55;z-index:-3}
+  .fld-pics{position:absolute;inset:22px 14px auto;height:92px;display:flex;gap:6px;z-index:-2;transition:transform .18s}
+  .fld-pics>*{flex:1;min-width:0;height:100%;border-radius:6px 6px 0 0;border:2px solid #fff;border-bottom:0}
+  .fld-front{position:absolute;inset:auto 0 0;height:84px;border-radius:12px 12px 14px 14px;background:var(--front);padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 -3px 10px rgba(15,23,42,.18)}
+  .fld-name{font-family:var(--font-head);font-weight:700;font-size:15.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+  .fld-info{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:500;white-space:nowrap}
+  @media(hover:hover){.fld:hover .fld-pics{transform:translateY(-7px)}}
+  .fld.drop{outline:3px dashed var(--blue);outline-offset:4px;border-radius:14px}
+  .fld-new{height:172px;border:2px dashed #b6c2d2;border-radius:14px;background:none;color:#475569;font-weight:700;font-size:14.5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+  .fld-new:hover{border-color:var(--blue);color:var(--blue)}
+
+  .rows{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .row{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid #eef2f7}
+  .row:last-child{border-bottom:none}
+  .row:hover{background:#f8fafc}
+  .row-open{flex:1;min-width:0;display:flex;align-items:center;gap:12px;background:none;border:none;padding:0;text-align:right;color:var(--ink)}
+  .row-pic{width:54px;height:54px;border-radius:9px;overflow:hidden;flex-shrink:0}
+  .row-txt{min-width:0;flex:1}
+  .row-title{display:block;font-weight:700;font-size:14.5px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row-meta{display:block;font-size:12.5px;color:var(--muted);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row-meta i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-inline-end:4px}
+  .row-acts{display:flex;gap:6px;align-items:center;flex-shrink:0}
+  .row-acts .mini-sel{width:112px}
+
+  .list-ctl{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+  .seg{display:flex;border:1.5px solid var(--line);border-radius:9px;overflow:hidden;background:#fff}
+  .seg button{border:none;background:none;padding:9px 13px;font-size:13.5px;font-weight:700;color:#475569}
+  .seg button.on{background:var(--ink);color:#fff}
+  .month{font-size:13.5px;font-weight:700;color:#475569;margin:18px 0 10px}
+  .card-cover{height:128px;width:100%;padding:0;border:none;display:block;background:none}
+  .card.has-cover{flex-direction:column}
+  .card.has-cover .card-accent{width:100%;height:4px}
+  .home-tools{margin-top:30px;padding-top:18px;border-top:1px solid var(--line);margin-bottom:0}
+  button:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+  @media(max-width:560px){
+    .folders{grid-template-columns:1fr 1fr;gap:16px 12px}
+    .fld,.fld-new{height:158px}
+    .fld-pics{height:78px;inset:20px 10px auto}
+    .fld-front{height:82px;padding:10px 11px}
+    .fld-name{font-size:14.5px}
+    .fld-info{font-size:11.5px}
+    .resume-pic{width:116px;height:auto;min-height:124px;position:relative}
+    .resume-pic .cover{position:absolute;inset:0}
+    .resume-txt{padding:12px 14px}
+    .resume-title{font-size:15.5px}
+    .row-acts .wide{display:none}
+    .rows.full .row{flex-wrap:wrap}
+    .rows.full .row-acts{width:100%}
+    .rows.full .row-acts .wide{display:flex}
+    .rows.full .row-acts .mini-sel{display:block;flex:1;width:auto}
+  }
+  @media(prefers-reduced-motion:reduce){.fld-pics{transition:none}}
   @keyframes lbspin{to{transform:rotate(360deg)}}
   @media print{
     html,body{height:auto!important}
@@ -268,8 +335,9 @@
    ============================================================ */
 
 /* ===== מספר גרסה — מתקדם בכל עדכון ===== */
-const APP_VERSION="1.36.1";
+const APP_VERSION="1.37.0";
 const CHANGELOG=[
+  {v:"1.37.0",d:"מסך ראשי חדש: תיקיות פרויקטים גרפיות עם תמונות מתוך הדוחות, כפתור 'המשך עבודה' לדוח האחרון ורשימת דוחות אחרונים. בתוך תיקייה — חלוקה לפי חודשים ותצוגת תמונות או רשימה. אפשר לגרור דוח אל תיקייה (במחשב). 'דוח חדש' בתוך תיקייה ממשיך תמיד מדוח של אותה תיקייה"},
   {v:"1.36.1",d:"PDF: בלוק הסיום (סיכום, חתימה ושורת התחתית) קומפקטי יותר, ואם הוא חורג רק בכמה מילימטרים הוא נכנס לשוליים התחתונים — כך הסיכום נכנס בתחתית העמוד האחרון במקום לפתוח עמוד נוסף"},
   {v:"1.36.0",d:"ייצוא PDF חדש: כל עמוד מצויר בנפרד ברזולוציה גבוהה (~300 DPI) — חד יותר בהדפסה ועובד גם בדוחות ארוכים באייפון; הסיכום, החתימה ושורת התחתית נשארים תמיד יחד (החתימה לא 'נתקעת' לבד בעמוד האחרון), וללא שאריות קווי מסגרת בין עמודים. דוח חדש ממשיך מהדוח המסומן (או האחרון בתיקייה): פרטי הדוח, שמות האזורים והסיכום מולאו מראש. ניקוי קוד ותיקונים קטנים"},
   {v:"1.35.0",d:"שיפור מהירות משמעותי בדוחות עם הרבה תמונות (בעיקר בטלפון): שמירה מהירה פי 4, לחיצה על חומרה/תמונה מרעננת רק את הליקוי ולא את כל המסך, בדיקת שינויים בזמן הקלדה כמעט ללא עלות, וחיסכון בזיכרון (הנתונים לא מוחזקים פעמיים). הוספת תמונה תוך כדי הקלדה לא מוציאה מתיבת הטקסט"},
@@ -418,7 +486,7 @@ function blankReport(){
   const tpl=getDefaultTemplate();
   return {
     id:uid(),createdAt:Date.now(),updatedAt:Date.now(),
-    folderId:(state.activeFolderId&&state.activeFolderId!=="__none")?state.activeFolderId:null,
+    folderId:folderOf(state.activeFolderId)?state.activeFolderId:null,
     templateId:tpl.id,
     title:"",
     date:new Date().toISOString().slice(0,10),
@@ -510,7 +578,7 @@ async function compressImage(file,maxDim=1400,quality=0.72){
 }
 
 // ---------- STATE ----------
-let state={view:"home",reports:[],folders:[],templates:[],current:null,currentTpl:null,activeFolderId:null,selectedReportId:null,search:"",sort:"updated"};
+let state={view:"home",reports:[],folders:[],templates:[],current:null,currentTpl:null,activeFolderId:null,selectedReportId:null,search:"",sort:"updated",viewMode:"grid"};
 let pendingImg=null;
 
 // עמידות: ודא שכל דוח כולל אזורים וליקויים תקינים + מיגרציית תמונות (image בודד → images[])
@@ -526,6 +594,7 @@ function normalizeReports(list){
   return list;
 }
 async function init(){
+  state.viewMode=lsGet("rp_viewMode")==="list"?"list":"grid";
   try{
     state.reports=await DB.all("reports");
     state.folders=await DB.all("folders");
@@ -559,7 +628,7 @@ function folderOf(id){return state.folders.find(f=>f.id===id);}
 function render(){
   document.getElementById("homeBtn").classList.toggle("hidden",state.view==="home");
   const app=document.getElementById("app");
-  if(state.view==="home"){app.innerHTML=homeHTML();}
+  if(state.view==="home"){app.innerHTML=homeHTML();observeCovers();}
   else if(state.view==="edit"){app.innerHTML=editHTML();bindEdit();scheduleAutosave();}
   else if(state.view==="print"){app.innerHTML=printHTML();}
   else if(state.view==="templates"){app.innerHTML=templatesHTML();}
@@ -570,61 +639,164 @@ function render(){
 // ============================================================
 //  HOME — תיקיות + ארכיון
 // ============================================================
-function homeHTML(){
-  const fid=state.activeFolderId;
-  const list=state.reports.filter(r=>{
-    if(!fid)return true;
-    if(fid==="__none")return !r.folderId;
-    return r.folderId===fid;
-  });
-  const countFor=f=>state.reports.filter(r=>r.folderId===f.id).length;
-  const noneCount=state.reports.filter(r=>!r.folderId).length;
-
-  const chips=`
-    <div class="chips">
-      <button class="chip ${!fid?'active':''}" onclick="selFolder(null)">כל הדוחות <span class="cnt">(${state.reports.length})</span></button>
-      ${state.folders.map(f=>`<button class="chip ${fid===f.id?'active':''}" onclick="selFolder('${f.id}')"><span class="dot" style="background:${f.color}"></span>${esc(f.name)} <span class="cnt">(${countFor(f)})</span></button>`).join("")}
-      <button class="chip ${fid==='__none'?'active':''}" onclick="selFolder('__none')">ללא תיקייה <span class="cnt">(${noneCount})</span></button>
-      <button class="chip chip-add" onclick="addFolder()">${I.plus} תיקייה</button>
-    </div>`;
-
-  const activeFolder=fid&&fid!=="__none"?folderOf(fid):null;
-  const folderBar=activeFolder?`
-    <div class="toolbar">
-      <button class="btn-ghost-sm" onclick="renameFolder('${activeFolder.id}')">${I.edit} שנה שם</button>
-      <button class="btn-ghost-sm" onclick="recolorFolder('${activeFolder.id}')">${I.palette} צבע</button>
-      <button class="btn-ghost-sm" style="color:#dc2626" onclick="delFolder('${activeFolder.id}')">${I.trash} מחק תיקייה</button>
-    </div>`:`
-    <div class="toolbar">
-      <button class="btn-ghost-sm" onclick="go('templates')">${I.palette} תבניות גרפיות</button>
-      <button class="btn-ghost-sm" onclick="shareMenu()">${I.share} שתף</button>
-      <button class="btn-ghost-sm" onclick="downloadApp()">${I.download} הורד קובץ</button>
-      <button class="btn-ghost-sm" onclick="exportData()">${I.download} גיבוי</button>
-      ${window.showDirectoryPicker?`<button class="btn-ghost-sm" onclick="chooseBackupFolder()">${I.folder} תיקיית גיבוי</button>`:""}
-      <button class="btn-ghost-sm" onclick="document.getElementById('importInput').click()">${I.upload} שחזור</button>
-    </div>`;
-
-  const searchRow=list.length>0?`
-    <div class="search-row">
-      <input class="search-input" id="archiveSearch" type="search" placeholder="חיפוש לפי כותרת, מיקום, מספר תוכנית…" value="${esc(state.search||"")}" oninput="onArchiveSearch(this.value)">
-      <select class="search-sort" onchange="onArchiveSort(this.value)">
-        ${[["updated","עודכן לאחרונה"],["date","תאריך הדוח"],["title","כותרת (א-ת)"],["defects","מספר ליקויים"]].map(([v,lbl])=>`<option value="${v}" ${(state.sort||"updated")===v?"selected":""}>${esc(lbl)}</option>`).join("")}
-      </select>
-    </div>`:"";
-
-  return `
-  <div class="list-top">
-    <div><h1 class="page-title">${activeFolder?esc(activeFolder.name):"ארכיון דוחות"}</h1>
-    <p class="page-sub">${list.length} דוחות${activeFolder?" בתיקייה":""} · סמנו דוח בלחיצה — "דוח חדש" ימשיך ממנו</p></div>
-    <button class="btn-primary" onclick="newReport()">${I.plus} דוח חדש</button>
-  </div>
-  ${chips}
-  ${folderBar}
-  ${backupStatusHTML()}
-  ${searchRow}
-  <div id="archiveGrid">${archiveGridHTML(filteredSortedReports())}</div>
-  <div style="text-align:center;color:#94a3b8;font-size:12px;margin-top:28px">REPORTpro · גרסה ${APP_VERSION}</div>`;
+// מבנה המסך הראשי:
+//   activeFolderId=null    → לוח ראשי: המשך עבודה, תיקיות פרויקטים, דוחות אחרונים
+//   activeFolderId="__all" → כל הדוחות · "__none" → ללא תיקייה · אחרת → תוכן התיקייה
+// החיפוש נמצא מחוץ ל-homeBody, כדי שרענון התוצאות לא יוציא את הסמן משדה החיפוש.
+function inScope(r,fid){
+  if(!fid||fid==="__all")return true;
+  if(fid==="__none")return !r.folderId||!folderOf(r.folderId);
+  return r.folderId===fid;
 }
+const countWord=(n,one,many)=>n===1?one:n+" "+many;
+const defectCount=r=>r.zones.reduce((s,z)=>s+z.defects.filter(defectHasContent).length,0);
+const heDate=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||"");return m?`${m[3]}/${m[2]}/${m[1]}`:"";};
+function homeHTML(){
+  const fid=state.activeFolderId,root=!fid;
+  const n=state.reports.filter(r=>inScope(r,fid)).length;
+  const f=!root&&fid!=="__all"&&fid!=="__none"?folderOf(fid):null;
+  const title=root?"הפרויקטים שלי":f?f.name:fid==="__all"?"כל הדוחות":"ללא תיקייה";
+  const defects=state.reports.filter(r=>inScope(r,fid)).reduce((s,r)=>s+defectCount(r),0);
+  const sub=n?`${countWord(n,"דוח אחד","דוחות")} · ${countWord(defects,"ליקוי אחד","ליקויים")}`:"אין עדיין דוחות";
+  return `
+  ${root?"":`<button class="crumb" onclick="selFolder(null)">${I.arrow} הפרויקטים שלי</button>`}
+  <div class="list-top">
+    <div><h1 class="page-title">${esc(title)}</h1><p class="page-sub">${sub}</p></div>
+    <button class="btn-primary" onclick="newReport()">${I.plus} דוח חדש${f?" בתיקייה":""}</button>
+  </div>
+  ${f?`<div class="toolbar">
+    <button class="btn-ghost-sm" onclick="renameFolder('${f.id}')">${I.edit} שנה שם</button>
+    <button class="btn-ghost-sm" onclick="recolorFolder('${f.id}')">${I.palette} צבע</button>
+    <button class="btn-ghost-sm" style="color:#dc2626" onclick="delFolder('${f.id}')">${I.trash} מחק תיקייה</button>
+  </div>`:""}
+  ${backupStatusHTML()}
+  ${n?`<div class="search-row" style="margin-bottom:12px"><input class="search-input" id="archiveSearch" type="search" aria-label="חיפוש דוחות" placeholder="חיפוש לפי כותרת, מיקום, מספר תוכנית…" value="${esc(state.search||"")}" oninput="onArchiveSearch(this.value)"></div>`:""}
+  <div id="homeBody">${homeBodyHTML()}</div>
+  ${root?`<div class="toolbar home-tools">
+    <button class="btn-ghost-sm" onclick="go('templates')">${I.palette} תבניות גרפיות</button>
+    <button class="btn-ghost-sm" onclick="exportData()">${I.download} גיבוי</button>
+    <button class="btn-ghost-sm" onclick="document.getElementById('importInput').click()">${I.upload} שחזור</button>
+    ${window.showDirectoryPicker?`<button class="btn-ghost-sm" onclick="chooseBackupFolder()">${I.folder} תיקיית גיבוי</button>`:""}
+    <button class="btn-ghost-sm" onclick="shareMenu()">${I.share} שתף</button>
+    <button class="btn-ghost-sm" onclick="downloadApp()">${I.download} הורד את האפליקציה</button>
+  </div>`:""}
+  <div style="text-align:center;color:#64748b;font-size:12px;margin-top:24px">REPORTpro · גרסה ${APP_VERSION}</div>`;
+}
+function homeBodyHTML(){
+  if(!state.activeFolderId&&!(state.search||"").trim())return dashboardHTML();
+  const list=filteredSortedReports();
+  if(!list.length)return archiveGridHTML(list);
+  const ctl=`<div class="list-ctl">
+    <select class="search-sort" aria-label="מיון" onchange="onArchiveSort(this.value)">
+      ${[["updated","עודכן לאחרונה"],["date","תאריך הדוח"],["title","כותרת (א-ת)"],["defects","מספר ליקויים"]].map(([v,l])=>`<option value="${v}" ${state.sort===v?"selected":""}>${l}</option>`).join("")}
+    </select>
+    <div class="seg" role="group" aria-label="תצוגה">${[["grid","תמונות"],["list","רשימה"]].map(([v,l])=>`<button class="${state.viewMode===v?"on":""}" aria-pressed="${state.viewMode===v}" onclick="setViewMode('${v}')">${l}</button>`).join("")}</div>
+  </div>`;
+  // חלוקה לפי חודשים (רק במיון לפי תאריך; אחרת הסדר אינו כרונולוגי)
+  const byMonth=state.sort==="updated"||state.sort==="date",groups=[];
+  for(const r of list){
+    const d=state.sort==="date"?new Date((r.date||"")+"T12:00"):new Date(r.updatedAt||0);
+    const key=!byMonth?"":isNaN(d)?"ללא תאריך":d.toLocaleDateString("he-IL",{month:"long",year:"numeric"});
+    if(!groups.length||groups[groups.length-1].key!==key)groups.push({key,items:[]});
+    groups[groups.length-1].items.push(r);
+  }
+  return ctl+groups.map(g=>`${g.key?`<div class="month">${g.key} · ${countWord(g.items.length,"דוח אחד","דוחות")}</div>`:'<div style="height:10px"></div>'}
+    ${state.viewMode==="list"?`<div class="rows full">${g.items.map(r=>reportRowHTML(r)).join("")}</div>`:archiveGridHTML(g.items)}`).join("");
+}
+function dashboardHTML(){
+  const recent=state.reports.slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  const last=recent[0],loose=state.reports.filter(r=>inScope(r,"__none"));
+  const lf=last&&folderOf(last.folderId);
+  return `
+  ${last?`<button class="resume" onclick="editReport('${last.id}')">
+    <span class="resume-pic">${coverHTML(last)}</span>
+    <span class="resume-txt"><span class="resume-lbl">המשך עבודה על הדוח האחרון</span>
+      <span class="resume-title">${esc(last.title)||"(ללא כותרת)"}</span>
+      <span class="resume-meta">${[lf&&esc(lf.name),heDate(last.date),countWord(defectCount(last),"ליקוי אחד","ליקויים")].filter(Boolean).join(" · ")}</span></span>
+  </button>`:""}
+  <div class="home-sec"><h2>תיקיות</h2></div>
+  <div class="folders">
+    ${state.folders.map(f=>folderTileHTML(f.id,f.name,f.color,recent.filter(r=>r.folderId===f.id))).join("")}
+    ${loose.length?folderTileHTML("__none","ללא תיקייה","#64748b",recent.filter(r=>inScope(r,"__none"))):""}
+    <button class="fld-new" onclick="addFolder()">${I.plus} תיקייה חדשה</button>
+  </div>
+  ${recent.length?`<div class="home-sec"><h2>דוחות אחרונים</h2><button class="link-more" onclick="selFolder('__all')">לכל הדוחות (${recent.length})</button></div>
+  <div class="rows">${recent.slice(0,6).map(r=>reportRowHTML(r)).join("")}</div>`
+  :`<div class="empty" style="margin-top:22px">${I.file}<p>כאן יופיעו הדוחות שלך</p><button class="btn-primary" style="margin-top:16px" onclick="newReport()">${I.plus} צור דוח ראשון</button></div>`}`;
+}
+function folderTileHTML(id,name,color,reps){
+  // עד 3 תמונות מציצות: קודם אחת מכל דוח, ואם יש מעט דוחות — תמונות נוספות מאותו דוח
+  const pics=[];
+  for(let i=0;i<3&&pics.length<3;i++)for(const r of reps){if(pics.length>=3)break;if(reportPhoto(r,i))pics.push([r,i]);}
+  return `<button class="fld" style="--c:${esc(color)}" onclick="selFolder('${id}')" ondragover="folderDragOver(event,this)" ondragleave="this.classList.remove('drop')" ondrop="folderDrop(event,this,'${id}')">
+    <span class="fld-pics">${pics.map(([r,i])=>coverHTML(r,i)).join("")}</span>
+    <span class="fld-front"><span class="fld-name">${esc(name)}</span>
+      <span class="fld-info"><span>${reps.length?countWord(reps.length,"דוח אחד","דוחות"):"ריקה"}</span><span>${reps.length?agoShort(reps[0].updatedAt):""}</span></span></span>
+  </button>`;
+}
+function agoShort(ts){
+  const day=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime();};
+  const n=Math.round((day(Date.now())-day(ts||0))/864e5);
+  return n<=0?"היום":n===1?"אתמול":n<30?"לפני "+n+" ימים":new Date(ts).toLocaleDateString("he-IL",{month:"short",year:"numeric"});
+}
+function folderOptionsHTML(r){return `<option value="">ללא תיקייה</option>`+state.folders.map(f=>`<option value="${f.id}" ${r.folderId===f.id?"selected":""}>${esc(f.name)}</option>`).join("");}
+function reportActionsHTML(r,cls){
+  return `<button class="icon-sq" title="תצוגה וייצוא PDF" aria-label="תצוגה וייצוא PDF" onclick="printReport('${r.id}')">${I.printer}</button>
+    <button class="icon-sq ${cls}" title="שכפול הדוח" aria-label="שכפול הדוח" onclick="dupReport('${r.id}')">${I.copy}</button>
+    <button class="icon-sq danger ${cls}" title="מחיקת הדוח" aria-label="מחיקת הדוח" onclick="delReport('${r.id}')">${I.trash}</button>`;
+}
+function reportRowHTML(r){
+  const f=folderOf(r.folderId);
+  const meta=[!state.activeFolderId||state.activeFolderId==="__all"?(f?`<i style="background:${esc(f.color)}"></i>${esc(f.name)}`:""):"",heDate(r.date),esc(r.location),countWord(defectCount(r),"ליקוי אחד","ליקויים")].filter(Boolean).join(" · ");
+  return `<div class="row" draggable="true" ondragstart="reportDragStart(event,'${r.id}')">
+    <button class="row-open" onclick="editReport('${r.id}')"><span class="row-pic">${coverHTML(r)}</span>
+      <span class="row-txt"><span class="row-title">${esc(r.title)||"(ללא כותרת)"}</span><span class="row-meta">${meta}</span></span></button>
+    <span class="row-acts"><select class="mini-sel wide" aria-label="העברה לתיקייה" onchange="moveToFolder('${r.id}',this.value)">${folderOptionsHTML(r)}</select>${reportActionsHTML(r,"wide")}</span>
+  </div>`;
+}
+// גרירת דוח מהרשימה אל תיקייה (עכבר; בטלפון — דרך תפריט התיקייה בכרטיס הדוח)
+function reportDragStart(e,id){e.dataTransfer.setData("text/x-report",id);e.dataTransfer.effectAllowed="move";}
+function folderDragOver(e,el){if(![...e.dataTransfer.types].includes("text/x-report"))return;e.preventDefault();el.classList.add("drop");}
+function folderDrop(e,el,fid){const id=e.dataTransfer.getData("text/x-report");el.classList.remove("drop");if(!id)return;e.preventDefault();moveToFolder(id,fid==="__none"?"":fid);}
+
+// ----- תמונות שער קטנות -----
+// התמונות בדוחות הן ~1400px. במסך הראשי מוצג עותק של 360px שנוצר פעם אחת, אחד-אחד ורק למה שנראה במסך,
+// כדי שגלילה ופתיחה יישארו חלקות גם בטלפון.
+const _covers=new Map();
+function reportPhoto(r,n){let i=n||0;for(const z of r.zones)for(const d of z.defects)for(const s of defectImages(d))if(i--===0)return s;return "";}
+function coverHTML(r,n){
+  const src=reportPhoto(r,n);
+  if(!src)return `<span class="cover cover-none">${I.file}</span>`;
+  const u=_covers.get(imgFP(src));
+  return u?`<img class="cover" alt="" src="${esc(u)}">`:`<img class="cover" alt="" data-cover="${r.id}" data-n="${n||0}">`;
+}
+let _coverObs=null,_coverQ=[],_coverBusy=false;
+function observeCovers(){
+  if(_coverObs)_coverObs.disconnect();
+  _coverQ=[];
+  _coverObs=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){_coverObs.unobserve(e.target);_coverQ.push(e.target);}pumpCovers();},{rootMargin:"250px"});
+  document.querySelectorAll("img[data-cover]").forEach(el=>_coverObs.observe(el));
+}
+async function pumpCovers(){
+  if(_coverBusy)return;_coverBusy=true;
+  while(_coverQ.length){
+    const el=_coverQ.shift();if(!el.isConnected)continue;
+    const r=state.reports.find(x=>x.id===el.dataset.cover),src=r&&reportPhoto(r,+el.dataset.n);if(!src)continue;
+    const fp=imgFP(src);let u=_covers.get(fp);
+    if(!u){
+      try{
+        const bmp=await createImageBitmap(await (await fetch(src)).blob());
+        const k=Math.min(1,360/Math.min(bmp.width,bmp.height)),c=document.createElement("canvas");
+        c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);bmp.close();
+        u=URL.createObjectURL(await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(),"image/jpeg",.75)));
+        _covers.set(fp,u);
+      }catch(e){u=src;}
+    }
+    el.src=u;
+  }
+  _coverBusy=false;
+}
+function setViewMode(v){state.viewMode=v;lsSet("rp_viewMode",v);renderArchiveList();}
 // ----- מצב גיבוי + הגנה על הנתונים (מוצג בעמוד הבית) -----
 function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
@@ -653,11 +825,7 @@ function backupStatusHTML(){
 }
 function filteredSortedReports(){
   const fid=state.activeFolderId;
-  let list=state.reports.filter(r=>{
-    if(!fid)return true;
-    if(fid==="__none")return !r.folderId;
-    return r.folderId===fid;
-  });
+  let list=state.reports.filter(r=>inScope(r,fid));
   const q=(state.search||"").trim().toLowerCase();
   if(q){
     list=list.filter(r=>{
@@ -667,7 +835,7 @@ function filteredSortedReports(){
     });
   }
   const sort=state.sort||"updated";
-  const defCount=r=>r.zones.reduce((s,z)=>s+z.defects.length,0);
+  const defCount=defectCount;
   return list.slice().sort((a,b)=>{
     if(sort==="title")return (a.title||"").localeCompare(b.title||"","he");
     if(sort==="date")return (b.date||"").localeCompare(a.date||"");
@@ -676,24 +844,22 @@ function filteredSortedReports(){
   });
 }
 function archiveCardHTML(r){
-  const dc=r.zones.reduce((s,z)=>s+z.defects.length,0);
+  const dc=defectCount(r);
   const hc=r.zones.reduce((s,z)=>s+z.defects.filter(d=>d.severity==="high").length,0);
   const tpl=tplOf(r.templateId);
-  const folderOpts=`<option value="">ללא תיקייה</option>`+state.folders.map(f=>`<option value="${f.id}" ${r.folderId===f.id?"selected":""}>${esc(f.name)}</option>`).join("");
   const sel=(state.selectedReportId===r.id);
-  return `<div class="card${sel?' card-selected':''}" onclick="selectReport('${r.id}')">
+  return `<div class="card has-cover${sel?' card-selected':''}" onclick="selectReport('${r.id}')">
+      <button class="card-cover" title="פתיחת הדוח" aria-label="פתיחת הדוח" onclick="event.stopPropagation();editReport('${r.id}')">${coverHTML(r)}</button>
       ${sel?`<div class="card-check">${I.check}</div>`:""}
       <div class="card-accent" style="background:${tpl.primaryColor}"></div><div class="card-body">
       <div class="card-title">${esc(r.title)||'<span style="color:#94a3b8">(ללא כותרת)</span>'}</div>
-      <div class="card-meta"><span>${I.cal} ${esc(r.date)}</span>${r.location?`<span>${I.pin} ${esc(r.location)}</span>`:""}</div>
+      <div class="card-meta"><span>${I.cal} ${heDate(r.date)}</span>${r.location?`<span>${I.pin} ${esc(r.location)}</span>`:""}</div>
       <div class="card-tpl"><span class="sw" style="background:${tpl.primaryColor}"></span>${esc(tpl.company)}</div>
       <div class="pills"><span class="pill">${r.zones.length} אזורים</span><span class="pill">${dc} ליקויים</span>${hc>0?`<span class="pill high">${hc} חמורים</span>`:""}</div>
-      <div class="card-folder-row" onclick="event.stopPropagation()">${I.folder}<select class="mini-sel" onchange="moveToFolder('${r.id}',this.value)">${folderOpts}</select></div>
+      <div class="card-folder-row" onclick="event.stopPropagation()">${I.folder}<select class="mini-sel" aria-label="העברה לתיקייה" onchange="moveToFolder('${r.id}',this.value)">${folderOptionsHTML(r)}</select></div>
       <div class="card-actions" onclick="event.stopPropagation()">
         <button class="card-edit" onclick="editReport('${r.id}')">עריכה</button>
-        <button class="icon-sq" onclick="printReport('${r.id}')">${I.printer}</button>
-        <button class="icon-sq" onclick="dupReport('${r.id}')">${I.copy}</button>
-        <button class="icon-sq danger" onclick="delReport('${r.id}')">${I.trash}</button>
+        ${reportActionsHTML(r,"")}
       </div></div></div>`;
 }
 function archiveGridHTML(list){
@@ -706,17 +872,17 @@ function archiveGridHTML(list){
   }
   return `<div class="grid">${list.map(archiveCardHTML).join("")}</div>`;
 }
-function renderArchiveList(){const el=document.getElementById('archiveGrid');if(el)el.innerHTML=archiveGridHTML(filteredSortedReports());}
+function renderArchiveList(){const el=document.getElementById("homeBody");if(el){el.innerHTML=homeBodyHTML();observeCovers();}}
 function onArchiveSearch(v){state.search=v;renderArchiveList();}
 function onArchiveSort(v){state.sort=v;renderArchiveList();}
 
-function selFolder(id){state.activeFolderId=id;render();}
+function selFolder(id){state.activeFolderId=id;state.search="";render();window.scrollTo(0,0);}
 async function addFolder(){
   const name=prompt("שם התיקייה (פרויקט / ארגון):");
   if(!name)return;
   const color=FOLDER_COLORS[state.folders.length%FOLDER_COLORS.length];
   const f={id:uid(),name:name.trim(),color,createdAt:Date.now()};
-  await DB.put("folders",f);state.folders.push(f);state.activeFolderId=f.id;render();
+  await DB.put("folders",f);state.folders.push(f);render();
 }
 async function renameFolder(id){const f=folderOf(id);const n=prompt("שם חדש:",f.name);if(!n)return;f.name=n.trim();await DB.put("folders",f);render();}
 async function recolorFolder(id){
@@ -745,7 +911,7 @@ let newReportBase=null;
 function newReport(){
   const r=blankReport();
   const fid=r.folderId;
-  const prev=state.reports.find(x=>x.id===state.selectedReportId)||
+  const prev=state.reports.find(x=>x.id===state.selectedReportId&&(!fid||x.folderId===fid))||
     state.reports.filter(x=>fid?x.folderId===fid:true).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))[0];
   newReportBase=null;
   if(prev){

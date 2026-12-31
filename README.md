@@ -4,7 +4,7 @@ Single-file web app for authoring **engineering supervision / inspection reports
 
 **Live:** https://mbbtower4-boop.github.io/REPORTpro/ · **Repo:** https://github.com/mbbtower4-boop/REPORTpro
 
-> This README is the project reference for future development. It reflects **v1.36.0**.
+> This README is the project reference for future development. It reflects **v1.37.0**.
 
 ---
 
@@ -62,7 +62,7 @@ Classic vanilla-JS SPA driven by a single global `state` object and a `render()`
 | Area | Key functions |
 |---|---|
 | State / routing | `state`, `render()`, `go()` |
-| Archive (home) | `homeHTML`, `filteredSortedReports`, `archiveCardHTML`, `archiveGridHTML`, `onArchiveSearch/Sort` |
+| Home | `homeHTML`, `homeBodyHTML`, `dashboardHTML`, `folderTileHTML`, `reportRowHTML`, `inScope`; covers: `coverHTML`, `observeCovers`, `pumpCovers`; `filteredSortedReports`, `archiveCardHTML`, `archiveGridHTML`, `onArchiveSearch/Sort` |
 | Editor | `editHTML`, `zoneHTML`, `defectHTML`, `bindEdit`; `addZone/moveZone/delZone`, `addDefect/moveDefect/dupDefect/delDefect` |
 | Images | `compressImage`, `drawToJpeg`, `handleFile`, `applyPaste`, `pickImg`, `clearImg`, `moveDefectImage`, `defectImages`, drag: `defectDragStart` |
 | Templates | `templatesHTML`, `templateEditHTML`, `bindTemplateEdit`, `saveTemplate` |
@@ -73,11 +73,12 @@ Classic vanilla-JS SPA driven by a single global `state` object and a `render()`
 
 ---
 
-## Features (v1.36.0)
+## Features (v1.37.0)
 
 - Reports with zones and defects; **multiple photos per defect** (add via camera/gallery/paste/drag; multi-file pick; per-photo remove & reorder)
 - Severity (high/medium/low) and category tags per defect
 - **Folders/projects** and **graphic templates** (logo, colors, client & engineer details, signature, element sizes)
+- **Home dashboard:** resume last report, project-folder tiles with photo previews (drag a report onto a folder), recent reports; inside a folder: grouped by month, photo grid or list. `activeFolderId`: `null` = dashboard, `__all`, `__none`, or a folder id. Covers are 360 px copies made lazily for visible items only
 - **Archive search & sort** (title / location / date / defect count)
 - **Reorder defects** (drag handle + up/down) and **duplicate defect**
 - **Autosave** with a live save-status indicator
